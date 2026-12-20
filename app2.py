@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import streamlit as st
 
 st.set_page_config(page_title="Spotify Song Recommendation", layout="wide")
@@ -9,7 +11,15 @@ import streamlit.components.v1 as components
 
 @st.cache_data
 def load_data():
-    df = pd.read_csv("filtered_track_df.csv")
+    data_path = Path(__file__).resolve().parent / "filtered_track_df.csv"
+    if not data_path.is_file():
+        st.error(
+            f"Dataset not found: {data_path}. Place filtered_track_df.csv next to app2.py "
+            "and restart the app."
+        )
+        st.stop()
+
+    df = pd.read_csv(data_path)
     df["genres"] = df.genres.apply(lambda x: [i[1:-1] for i in str(x)[1:-1].split(", ")])
     return df.explode("genres")
 
