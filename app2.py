@@ -4,9 +4,7 @@ st.set_page_config(page_title="Spotify Song Recommendation", layout="wide")
 
 import numpy as np
 import pandas as pd
-import plotly.express as px
 import streamlit.components.v1 as components
-from sklearn.neighbors import NearestNeighbors
 
 
 @st.cache_data
@@ -40,11 +38,11 @@ def n_neighbors_uri_audio(genre, start_year, end_year, test_feat):
 
     # Scale tempo to 0-1 so it doesn't dominate the distance calculation
     scale = np.array([1, 1, 1, 1, 1, 1 / TEMPO_MAX])
-    neigh = NearestNeighbors()
-    neigh.fit(features * scale)
-
     query = np.array(test_feat, dtype=float) * scale
-    order = neigh.kneighbors([query], n_neighbors=len(genre_data), return_distance=False)[0]
+
+    # Euclidean distance to every song, closest first (same as NearestNeighbors)
+    distances = np.linalg.norm(features * scale - query, axis=1)
+    order = np.argsort(distances)
 
     uris = genre_data.iloc[order]["uri"].tolist()
     audios = features[order]
@@ -54,10 +52,8 @@ def n_neighbors_uri_audio(genre, start_year, end_year, test_feat):
 def show_track(track_html, audio):
     components.html(track_html, height=400)
     with st.expander("See more details"):
-        radar_df = pd.DataFrame(dict(r=audio[:5], theta=audio_feats[:5]))
-        fig = px.line_polar(radar_df, r="r", theta="theta", line_close=True)
-        fig.update_layout(height=400, width=340)
-        st.plotly_chart(fig)
+        chart_df = pd.DataFrame({"value": audio[:5]}, index=audio_feats[:5])
+        st.bar_chart(chart_df, height=300)
 
 
 st.title("Spotify Song Recommendation")
